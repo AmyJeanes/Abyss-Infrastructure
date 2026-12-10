@@ -1,6 +1,6 @@
 dependencies:
 - name: x509-certificate-exporter
   repository: https://charts.enix.io
-  version: 4.2.4
-digest: sha256:1b351496c06513be952fe5d3c95c90caab5aaa4a4691cdd90b0619071c7c7321
-generated: "2026-11-03T08:44:02.069116617Z"
+  version: 4.2.5
+digest: sha256:860b8ff07cbcf04210bc1e8aa34ea231fde81aa2d69788bc791641e2f316051d
+generated: "2026-12-10T02:34:49.42812294Z"
