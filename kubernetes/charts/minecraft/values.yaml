@@ -1,7 +1,7 @@
 enabled: true
 image:
   repository: itzg/minecraft-server
-  tag: java21@sha256:7be5153b9467f508d2fef092e61e7d91398c0487b13e2ea0740710144cf956fa
+  tag: java21@sha256:c5ebd7dac2f156f7a12c04b1fde487eabc1551b046a0aa178c545ddd94615a46
   pullPolicy: IfNotPresent
 filebrowser:
   image:
