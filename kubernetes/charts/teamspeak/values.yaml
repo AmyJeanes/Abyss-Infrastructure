@@ -1,6 +1,6 @@
 image:
   repository: teamspeaksystems/teamspeak6-server
-  tag: 6.0.0-beta14@sha256:58d33253fe11d0ff607c9f9e60f6c5c26e0a3b3d618ce2dd300df0a25b65466a
+  tag: 6.0.0-beta15@sha256:c87288e63fc0525be9ecea77268c2d0f7f78608e478385d9f604992e4eb8e208
   pullPolicy: IfNotPresent
 ports:
   filetransfer: 30033
