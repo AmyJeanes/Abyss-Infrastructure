@@ -6,8 +6,8 @@ data:
   Caddyfile: |
     {
       servers {
-        # Take the client IP from ingress-nginx's X-Forwarded-For.
-        trusted_proxies static private_ranges
+        # Trust X-Forwarded-For only from ingress-nginx (pod network); LAN clients must not count as proxies.
+        trusted_proxies static 10.1.0.0/16
         trusted_proxies_strict
       }
     }
