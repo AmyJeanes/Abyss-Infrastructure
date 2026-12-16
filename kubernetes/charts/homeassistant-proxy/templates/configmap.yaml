@@ -4,8 +4,13 @@ metadata:
   name: homeassistant-proxy-config
 data:
   Caddyfile: |
-    :80 {
-      reverse_proxy 192.168.68.93:8123 {
-        trusted_proxies private_ranges
+    {
+      servers {
+        # Keep the client IP that ingress-nginx puts in X-Forwarded-For, so Home Assistant sees real visitors.
+        trusted_proxies static private_ranges
       }
+    }
+
+    :80 {
+      reverse_proxy 192.168.68.93:8123
     }
