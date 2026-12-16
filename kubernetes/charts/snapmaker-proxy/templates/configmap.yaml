@@ -4,11 +4,20 @@ metadata:
   name: snapmaker-proxy-config
 data:
   Caddyfile: |
+    {
+      servers {
+        # Take the client IP from ingress-nginx's X-Forwarded-For.
+        trusted_proxies static private_ranges
+        trusted_proxies_strict
+      }
+    }
+
     :80 {
       basicauth {
         amy $2a$14$DJyAxLfzyAwrC5jtj7DfXOuXlA6bBmrVJYT.7M2COXNK1saRWPrWy
       }
       reverse_proxy 192.168.68.133:80 {
-        trusted_proxies private_ranges
+        # Send only the client, not the nginx pod hop, so the backend need not trust the pod network.
+        header_up X-Forwarded-For {client_ip}
       }
     }

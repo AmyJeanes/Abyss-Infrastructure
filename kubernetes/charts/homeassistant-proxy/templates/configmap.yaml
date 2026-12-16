@@ -6,11 +6,15 @@ data:
   Caddyfile: |
     {
       servers {
-        # Keep the client IP that ingress-nginx puts in X-Forwarded-For, so Home Assistant sees real visitors.
+        # Take the client IP from ingress-nginx's X-Forwarded-For.
         trusted_proxies static private_ranges
+        trusted_proxies_strict
       }
     }
 
     :80 {
-      reverse_proxy 192.168.68.93:8123
+      reverse_proxy 192.168.68.93:8123 {
+        # Send only the client, not the nginx pod hop, so the backend need not trust the pod network.
+        header_up X-Forwarded-For {client_ip}
+      }
     }
