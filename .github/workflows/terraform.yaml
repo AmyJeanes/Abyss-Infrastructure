@@ -50,6 +50,7 @@ jobs:
           windows_server_password = "${{ secrets.WINDOWS_SERVER_PASSWORD }}"
           azure_subscription_id = "${{ vars.AZURE_SUBSCRIPTION_ID }}"
           poster_emails = ${{ secrets.POSTER_EMAILS }}
+          driving_lab_address = "${{ secrets.DRIVING_LAB_ADDRESS }}"
           EOF
         working-directory: terraform
 

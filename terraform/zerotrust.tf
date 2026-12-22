@@ -81,6 +81,11 @@ locals {
       service = "http://poster-generator.default:80"
       secure  = true
     }
+    "driving" = {
+      name    = "Driving Lab"
+      service = null
+      secure  = true
+    }
   }
 
   secure_applications = {
@@ -97,8 +102,29 @@ locals {
     for idp in data.cloudflare_zero_trust_access_identity_providers.main.result :
     idp.type => idp.id...
   }
-  github_idp_id = one(lookup(local.idps_by_type, "github", []))
-  google_idp_id = one(lookup(local.idps_by_type, "google", []))
+  github_idp_id      = one(lookup(local.idps_by_type, "github", []))
+  google_idp_id      = one(lookup(local.idps_by_type, "google", []))
+  driving_lab_origin = "${var.driving_lab_address}:8765"
+}
+
+resource "cloudflare_zero_trust_access_policy" "driving_lab_owner" {
+  account_id = var.cloudflare_account_id
+  name       = "Driving Lab owner"
+  decision   = "allow"
+
+  include = [{
+    email = { email = var.email }
+  }]
+  require = [{
+    login_method = { id = local.google_idp_id }
+  }]
+
+  lifecycle {
+    precondition {
+      condition     = local.google_idp_id != null
+      error_message = "Driving Lab requires the account's existing Google identity provider."
+    }
+  }
 }
 
 resource "cloudflare_zero_trust_access_application" "applications" {
@@ -110,31 +136,25 @@ resource "cloudflare_zero_trust_access_application" "applications" {
   auto_redirect_to_identity = true
   options_preflight_bypass  = false
   tags                      = []
-  allowed_idps = each.key == "poster-generator" ? [local.google_idp_id] : [local.github_idp_id]
+  allowed_idps              = contains(["driving", "poster-generator"], each.key) ? [local.google_idp_id] : [local.github_idp_id]
   destinations = [{
     type = "public"
     uri  = "${each.key}.${data.cloudflare_zone.main.name}"
   }]
 
-  policies = each.key == "poster-generator" ? [
-    {
-      id         = cloudflare_zero_trust_access_policy.poster_users.id
+  policies = concat(
+    [{
+      id = lookup({
+        driving            = cloudflare_zero_trust_access_policy.driving_lab_owner.id
+        "poster-generator" = cloudflare_zero_trust_access_policy.poster_users.id
+      }, each.key, cloudflare_zero_trust_access_policy.allowed_users.id)
       precedence = 1
-    },
-    {
+    }],
+    each.key == "driving" ? [] : [{
       id         = cloudflare_zero_trust_access_policy.access_tokens.id
       precedence = 2
-    }
-  ] : [
-    {
-      id         = cloudflare_zero_trust_access_policy.allowed_users.id
-      precedence = 1
-    },
-    {
-      id         = cloudflare_zero_trust_access_policy.access_tokens.id
-      precedence = 2
-    }
-  ]
+    }]
+  )
 }
 
 resource "cloudflare_zero_trust_tunnel_cloudflared" "ryzen7_5800u_01" {
@@ -152,14 +172,15 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "ryzen7_5800u_01" {
       [
         for app_name, app_config in local.zero_trust_applications : {
           hostname = "${app_name}.${data.cloudflare_zone.main.name}"
-          service  = app_config.service
+          service  = app_name == "driving" ? "http://${local.driving_lab_origin}" : app_config.service
           origin_request = {
             access = app_config.secure ? {
               required  = true
               aud_tag   = [cloudflare_zero_trust_access_application.applications[app_name].aud]
               team_name = "abyss23"
             } : null
-            no_tls_verify = lookup(app_config, "no_tls_verify", false) ? true : null
+            http_host_header = app_name == "driving" ? local.driving_lab_origin : null
+            no_tls_verify    = lookup(app_config, "no_tls_verify", false) ? true : null
           }
         }
       ],
@@ -175,7 +196,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "ryzen7_5800u_01" {
 resource "cloudflare_dns_record" "zero_trust_tunnel" {
   for_each = local.zero_trust_applications
 
-  depends_on = [cloudflare_zero_trust_tunnel_cloudflared.ryzen7_5800u_01]
+  depends_on = [cloudflare_zero_trust_tunnel_cloudflared_config.ryzen7_5800u_01]
   zone_id    = var.cloudflare_zone_id
   name       = "${each.key}.${data.cloudflare_zone.main.name}"
   type       = "CNAME"
