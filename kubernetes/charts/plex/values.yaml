@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/amyjeanes/plex-vaapi
-  tag: latest@sha256:498e13ab9357238c9f59c664d68b6fa650fd8e483893ee174c3cfb26e1e88588
+  tag: latest@sha256:c473804f5c3b2a8ad9eddc7707b39ea2c33f1a10da3bafb295740ac11734ed8e
   pullPolicy: IfNotPresent
 initContainer:
   image:
